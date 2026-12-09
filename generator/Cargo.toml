@@ -1,0 +1,10 @@
+[package]
+name = "profile-stats"
+version = "0.1.0"
+edition = "2021"
+description = "Generates self-hosted SVG stat cards for a GitHub profile README"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }

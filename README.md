@@ -70,16 +70,19 @@
   ### 📊 GitHub
 
   <p align="center">
-    <img height="165" src="https://github-readme-stats.vercel.app/api?username=juiiceee&show_icons=true&hide=issues,contribs&them
-  e=transparent&hide_border=true" alt="stats" />
-    <img height="165" 
-  src="https://github-readme-stats-peach-tau-64.vercel.app/api/top-langs/?username=juiiceee&hide=Makefile,Shell,Javascript&exclud
-  e_repo=github-readme-stats,Site-web-Louisbehr.com&langs_count=6&layout=compact&theme=transparent&hide_border=true" alt="top 
-  languages" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./stats/stats-dark.svg" />
+      <img src="./stats/stats-light.svg" width="49%" alt="GitHub stats" />
+    </picture>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./stats/languages-dark.svg" />
+      <img src="./stats/languages-light.svg" width="49%" alt="Top languages" />
+    </picture>
   </p>
 
-  <img 
-  src="https://github-readme-activity-graph.vercel.app/graph?username=juiiceee&theme=github-compact&hide_border=true&area=true" 
-  width="100%" alt="activity graph" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./stats/activity-dark.svg" />
+    <img src="./stats/activity-light.svg" width="100%" alt="Contributions over the last 12 months" />
+  </picture>
 
   <p align="center"><i>Builder. Not a consultant.</i></p>

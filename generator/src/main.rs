@@ -11,7 +11,7 @@ const LOGIN: &str = "Juiiceee";
 /// Repositories left out of the language breakdown.
 const EXCLUDED_REPOS: &[&str] = &["github-readme-stats", "Site-web-Louisbehr.com"];
 /// Languages hidden from the breakdown.
-const HIDDEN_LANGUAGES: &[&str] = &["Makefile", "Shell", "JavaScript", "Swift", "MDX"];
+const HIDDEN_LANGUAGES: &[&str] = &["Makefile", "Shell", "JavaScript", "Swift", "CSS"];
 const LANGUAGE_COUNT: usize = 6;
 
 fn main() -> github::Result<()> {

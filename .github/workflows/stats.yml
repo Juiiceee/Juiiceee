@@ -24,6 +24,8 @@ jobs:
         env:
           # STATS_TOKEN (optional) lets the cards include private repositories.
           GITHUB_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          # Repositories left out of the language breakdown (see generator/src/main.rs).
+          EXCLUDED_REPOS: ${{ secrets.EXCLUDED_REPOS }}
       - name: Commit if changed
         run: |
           git add stats

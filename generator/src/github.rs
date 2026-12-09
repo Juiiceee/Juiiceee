@@ -19,7 +19,7 @@ pub struct Stats {
     pub languages: Vec<(String, String, u64)>,
 }
 
-pub fn fetch(token: &str, login: &str, excluded_repos: &[&str]) -> Result<Stats> {
+pub fn fetch(token: &str, login: &str, excluded: &[String]) -> Result<Stats> {
     let user: UserData = query(token, USER_QUERY, json!({ "login": login }))?;
     let u = user.user;
     let c = u.contributions_collection;
@@ -32,7 +32,7 @@ pub fn fetch(token: &str, login: &str, excluded_repos: &[&str]) -> Result<Stats>
         let repos = page.user.repositories;
         for repo in repos.nodes {
             stars += repo.stargazer_count;
-            if excluded_repos.iter().any(|r| r.eq_ignore_ascii_case(&repo.name)) {
+            if is_excluded(excluded, login, &repo.name_with_owner) {
                 continue;
             }
             for edge in repo.languages.edges {
@@ -44,6 +44,18 @@ pub fn fetch(token: &str, login: &str, excluded_repos: &[&str]) -> Result<Stats>
             break;
         }
         cursor = repos.page_info.end_cursor;
+    }
+
+    // Organization repositories the user contributed to (stars there aren't theirs).
+    let orgs: OrgRepoData = query(token, ORG_REPOS_QUERY, json!({ "login": login }))?;
+    for repo in orgs.user.repositories_contributed_to.nodes {
+        if is_excluded(excluded, login, &repo.name_with_owner) {
+            continue;
+        }
+        for edge in repo.languages.edges {
+            let color = edge.node.color.unwrap_or_else(|| "#8b949e".into());
+            langs.entry(edge.node.name).or_insert((color, 0)).1 += edge.size;
+        }
     }
 
     let mut languages: Vec<_> = langs.into_iter().map(|(n, (c, s))| (n, c, s)).collect();
@@ -66,6 +78,16 @@ pub fn fetch(token: &str, login: &str, excluded_repos: &[&str]) -> Result<Stats>
         stars,
         days,
         languages,
+    })
+}
+
+/// Entries: "name" (own repo), "owner/name", or "owner/*" (whole organization).
+fn is_excluded(excluded: &[String], login: &str, name_with_owner: &str) -> bool {
+    let (owner, name) = name_with_owner.split_once('/').unwrap_or(("", name_with_owner));
+    excluded.iter().any(|e| match e.split_once('/') {
+        Some((o, "*")) => o.eq_ignore_ascii_case(owner),
+        Some(_) => e.eq_ignore_ascii_case(name_with_owner),
+        None => owner.eq_ignore_ascii_case(login) && e.eq_ignore_ascii_case(name),
     })
 }
 
@@ -104,7 +126,7 @@ query($login: String!, $after: String) {
     repositories(first: 100, after: $after, ownerAffiliations: OWNER, isFork: false) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        name
+        nameWithOwner
         stargazerCount
         languages(first: 20, orderBy: { field: SIZE, direction: DESC }) {
           edges { size node { name color } }
@@ -114,7 +136,44 @@ query($login: String!, $after: String) {
   }
 }"#;
 
+const ORG_REPOS_QUERY: &str = r#"
+query($login: String!) {
+  user(login: $login) {
+    repositoriesContributedTo(first: 100, includeUserRepositories: false, contributionTypes: [COMMIT, PULL_REQUEST, REPOSITORY]) {
+      nodes {
+        nameWithOwner
+        languages(first: 20, orderBy: { field: SIZE, direction: DESC }) {
+          edges { size node { name color } }
+        }
+      }
+    }
+  }
+}"#;
+
 // --- Response shapes ---
+
+#[derive(Deserialize)]
+struct OrgRepoData {
+    user: OrgRepoUser,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OrgRepoUser {
+    repositories_contributed_to: OrgRepos,
+}
+
+#[derive(Deserialize)]
+struct OrgRepos {
+    nodes: Vec<OrgRepo>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OrgRepo {
+    name_with_owner: String,
+    languages: Languages,
+}
 
 #[derive(Deserialize)]
 struct UserData {
@@ -191,7 +250,7 @@ struct PageInfo {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Repo {
-    name: String,
+    name_with_owner: String,
     stargazer_count: u32,
     languages: Languages,
 }

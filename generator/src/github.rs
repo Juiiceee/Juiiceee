@@ -19,6 +19,37 @@ pub struct Stats {
     pub languages: Vec<(String, String, u64)>,
 }
 
+pub fn fetch_with_fallback(
+    token: &str,
+    fallback_token: &str,
+    login: &str,
+    excluded: &[String],
+) -> Result<Stats> {
+    if token.is_empty() {
+        eprintln!(
+            "::warning::STATS_TOKEN is not configured; using GITHUB_TOKEN. Private repository stats may be unavailable."
+        );
+        return fetch(fallback_token, login, excluded);
+    }
+
+    match fetch(token, login, excluded) {
+        Err(error) if token != fallback_token && is_unauthorized(&error) => {
+            eprintln!(
+                "::warning::STATS_TOKEN was rejected (HTTP 401); using GITHUB_TOKEN. Private repository stats may be unavailable."
+            );
+            fetch(fallback_token, login, excluded)
+        }
+        result => result,
+    }
+}
+
+fn is_unauthorized(error: &Box<dyn std::error::Error>) -> bool {
+    matches!(
+        error.downcast_ref::<ureq::Error>(),
+        Some(ureq::Error::Status(401, _))
+    )
+}
+
 pub fn fetch(token: &str, login: &str, excluded: &[String]) -> Result<Stats> {
     let user: UserData = query(token, USER_QUERY, json!({ "login": login }))?;
     let u = user.user;

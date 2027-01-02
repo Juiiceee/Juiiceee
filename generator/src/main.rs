@@ -17,7 +17,11 @@ const HIDDEN_LANGUAGES: &[&str] = &["Makefile", "Shell", "JavaScript", "MDX", "C
 const LANGUAGE_COUNT: usize = 6;
 
 fn main() -> github::Result<()> {
-    let token = env::var("GITHUB_TOKEN").map_err(|_| "GITHUB_TOKEN is not set")?;
+    let fallback_token = env::var("GITHUB_TOKEN").map_err(|_| "GITHUB_TOKEN is not set")?;
+    let token = env::var("STATS_TOKEN")
+        .ok()
+        .filter(|token| !token.is_empty())
+        .unwrap_or_else(|| fallback_token.clone());
     let out_dir = env::args().nth(1).unwrap_or_else(|| "stats".into());
     fs::create_dir_all(&out_dir)?;
 
@@ -28,7 +32,7 @@ fn main() -> github::Result<()> {
         .filter(|s| !s.is_empty())
         .collect();
 
-    let mut stats = github::fetch(&token, LOGIN, &excluded)?;
+    let mut stats = github::fetch_with_fallback(&token, &fallback_token, LOGIN, &excluded)?;
     stats.languages.retain(|l| !HIDDEN_LANGUAGES.iter().any(|h| h.eq_ignore_ascii_case(&l.0)));
     stats.languages.truncate(LANGUAGE_COUNT);
 
